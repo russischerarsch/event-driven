@@ -30,7 +30,7 @@ const (
 
 func (s *Service) CreateUser(ctx context.Context, email string) (int, error) {
 	if err := validateEmail(email); err != nil {
-		return 0, fmt.Errorf("validation: %w", err)
+		return 0, fmt.Errorf("%w: %w", domain.ErrInvalidEmail, err)
 	}
 	user := domain.User{
 		Email:     email,

@@ -1,1 +1,48 @@
 package transport
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"event-driven/internal/domain"
+	"log"
+	"net/http"
+)
+
+type Service interface {
+	CreateUser(ctx context.Context, email string) (int, error)
+}
+type handlers struct {
+	service Service
+}
+
+func NewHandlers(service Service) *handlers {
+	return &handlers{service: service}
+}
+
+func (h *handlers) CreateUser(w http.ResponseWriter, r *http.Request) {
+	req := CreateUserRequest{}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: "failed to decode data"})
+		log.Printf("decode: %v", err)
+	}
+	id, err := h.service.CreateUser(r.Context(), req.Email)
+	if err != nil {
+		if errors.Is(err, domain.ErrInvalidEmail) {
+			writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: err.Error()})
+			log.Printf(err.Error())
+			return
+		}
+		writeResponse(w, http.StatusInternalServerError, ErrorResponse{Message: "internal error"})
+		log.Printf("create user: %v", err)
+	}
+	writeResponse(w, http.StatusCreated, CreateUserResponse{ID: id})
+}
+
+func writeResponse(w http.ResponseWriter, status int, data interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Printf("encode: %v", err)
+	}
+}

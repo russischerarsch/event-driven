@@ -7,4 +7,5 @@ var (
 	ErrAtLack          = errors.New("missing '@'")
 	ErrDotLack         = errors.New("missing '.'")
 	ErrNotLatinSymbols = errors.New("only latin symbols allowed")
+	ErrInvalidEmail    = errors.New("invalid email")
 )
