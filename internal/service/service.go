@@ -1,1 +1,63 @@
 package service
+
+import (
+	"context"
+	"event-driven/internal/domain"
+	"fmt"
+	"strings"
+	"time"
+	"unicode"
+)
+
+type Repository interface {
+	CreateUser(ctx context.Context, user domain.User) (int, error)
+}
+
+type Service struct {
+	repository Repository
+}
+
+func NewService(repo Repository) *Service {
+	return &Service{repository: repo}
+}
+
+const (
+	processing = "processing"
+	proceed    = "proceed"
+	failed     = "failed"
+	ready      = "ready"
+)
+
+func (s *Service) CreateUser(ctx context.Context, email string) (int, error) {
+	if err := validateEmail(email); err != nil {
+		return 0, fmt.Errorf("validation: %w", err)
+	}
+	user := domain.User{
+		Email:     email,
+		Status:    ready,
+		CreatedAt: time.Now().UTC(),
+	}
+	id, err := s.repository.CreateUser(ctx, user)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+func validateEmail(email string) error {
+	if len(email) > 35 {
+		return domain.ErrLongEmail
+	}
+	if ok := strings.Contains(email, "@"); !ok {
+		return domain.ErrAtLack
+	}
+	if ok := strings.Contains(email, "."); !ok {
+		return domain.ErrDotLack
+	}
+	for _, v := range email {
+		if ok := unicode.Is(unicode.Latin, v); !ok {
+			return domain.ErrNotLatinSymbols
+		}
+	}
+	return nil
+}
