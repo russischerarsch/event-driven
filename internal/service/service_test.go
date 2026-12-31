@@ -2,6 +2,8 @@ package service_test
 
 import (
 	"event-driven/internal/domain"
+	"event-driven/internal/service"
+	"event-driven/internal/service/mocks"
 	"strings"
 	"testing"
 
@@ -9,6 +11,8 @@ import (
 )
 
 func TestEmailValidation_failed(t *testing.T) {
+	m := mocks.NewRepository(t)
+	svc := service.NewService(m)
 	testCases := []struct {
 		name    string
 		input   string
@@ -21,8 +25,8 @@ func TestEmailValidation_failed(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			id, err := mocks.CreateUser(t.Context(), tc.input)
-			require.ErrorIs(t, err, domain.ErrInvalidEmailx)
+			id, err := svc.CreateUser(t.Context(), tc.input)
+			require.ErrorIs(t, err, domain.ErrInvalidEmail)
 			require.Equal(t, id, 0)
 		})
 	}

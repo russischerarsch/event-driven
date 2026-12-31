@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,7 +20,7 @@ func NewConnection(ctx context.Context, connStr string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, err
 	}
-
+	var connErr error
 	for attempt := 0; attempt < maxAttempts; attempt++ {
 		delay := retryDelay
 		if attempt == 0 {
@@ -32,7 +32,7 @@ func NewConnection(ctx context.Context, connStr string) (*pgxpool.Pool, error) {
 			return nil, ctx.Err()
 		case <-time.After(delay):
 			pingCtx, cancel := context.WithTimeout(ctx, pingTimeout)
-			if err := pool.Ping(pingCtx); err == nil {
+			if connErr = pool.Ping(pingCtx); connErr == nil {
 				cancel()
 				return pool, nil
 			}
@@ -40,5 +40,5 @@ func NewConnection(ctx context.Context, connStr string) (*pgxpool.Pool, error) {
 		}
 	}
 	pool.Close()
-	return nil, errors.New("run out of attempts")
+	return nil, fmt.Errorf("failed to connect after %d attempts: %v", maxAttempts, connErr)
 }

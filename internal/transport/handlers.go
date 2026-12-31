@@ -12,21 +12,21 @@ import (
 type Service interface {
 	CreateUser(ctx context.Context, email string) (int, error)
 }
-type handlers struct {
-	service Service
+type Handlers struct {
+	Service Service
 }
 
-func NewHandlers(service Service) *handlers {
-	return &handlers{service: service}
+func NewHandlers(service Service) *Handlers {
+	return &Handlers{Service: service}
 }
 
-func (h *handlers) CreateUser(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) CreateUser(w http.ResponseWriter, r *http.Request) {
 	req := CreateUserRequest{}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: "failed to decode data"})
 		log.Printf("decode: %v", err)
 	}
-	id, err := h.service.CreateUser(r.Context(), req.Email)
+	id, err := h.Service.CreateUser(r.Context(), req.Email)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidEmail) {
 			writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: err.Error()})

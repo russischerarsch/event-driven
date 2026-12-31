@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode"
 )
 
 type Repository interface {
@@ -55,9 +54,13 @@ func validateEmail(email string) error {
 		return domain.ErrDotLack
 	}
 	for _, v := range email {
-		if ok := unicode.Is(unicode.Latin, v); !ok {
-			return domain.ErrNotLatinSymbols
+		if (v >= 'a' && v <= 'z') || (v >= 'A' && v <= 'Z') || (v >= '0' && v <= '9') {
+			continue
 		}
+		if v == '@' || v == '.' || v == '_' || v == '-' {
+			continue
+		}
+		return domain.ErrNotLatinSymbols
 	}
 	return nil
 }
