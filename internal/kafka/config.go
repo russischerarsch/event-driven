@@ -1,16 +1,19 @@
 package kafka
 
-import "os"
+import (
+	"os"
+	"strings"
+)
 
 type KafkaConfig struct {
-	Broker  string
+	Brokers []string
 	Topic   string
 	GroupID string
 }
 
 func SetupKafkaConfig() KafkaConfig {
 	return KafkaConfig{
-		Broker:  os.Getenv("KAFKA_BROKERS"),
+		Brokers: strings.Split(os.Getenv("KAFKA_BROKERS"), ","),
 		Topic:   os.Getenv("KAFKA_TOPIC"),
 		GroupID: os.Getenv("KAFKA_GROUPID"),
 	}
