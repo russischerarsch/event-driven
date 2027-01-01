@@ -10,3 +10,9 @@ create table inbox(
     user_email text not null,
     created_at timestamptz not null
 );
+create table outbox(
+    task_id serial primary key,
+    email not null unique,
+    status text not null check(status in('ready','processing','sent','failed')),
+    created_at timestamptz default now() not null
+)

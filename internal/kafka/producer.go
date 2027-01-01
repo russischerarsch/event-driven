@@ -2,7 +2,6 @@ package kafka
 
 import (
 	"context"
-	"os"
 
 	"github.com/segmentio/kafka-go"
 )
@@ -11,13 +10,13 @@ type Producer struct {
 	writer *kafka.Writer
 }
 
-func NewProducer() *Producer {
+func NewProducer(cfg KafkaConfig) *Producer {
 	return &Producer{
 		writer: kafka.NewWriter(kafka.WriterConfig{
-			Topic:        os.Getenv("KAFKA_TOPIC"),
+			Topic:        cfg.Topic,
 			Async:        false,
 			Balancer:     &kafka.Hash{},
-			Brokers:      []string{os.Getenv("KAFKA_BROKERS")},
+			Brokers:      cfg.Brokers,
 			RequiredAcks: 1,
 		}),
 	}

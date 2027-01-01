@@ -15,6 +15,10 @@ func NewRepository(pool *pgxpool.Pool) *Repository {
 	return &Repository{pool: pool}
 }
 
+const (
+	ready = "ready"
+)
+
 func (r *Repository) CreateUser(ctx context.Context, user domain.User) (int, error) {
 	query := `
 	insert into users (email, status, created_at)
@@ -27,4 +31,17 @@ func (r *Repository) CreateUser(ctx context.Context, user domain.User) (int, err
 		return 0, err
 	}
 	return id, nil
+}
+
+func (r *Repository) CreateTask(ctx context.Context, email string) (int, error) {
+	query := `
+	insert into outbox (email, status)
+	values ($1, $2, $3)
+	returning task_id
+	`
+	var taskID int
+	if err := r.pool.QueryRow(ctx, query, email, ready).Scan(&taskID); err != nil {
+		return 0, err
+	}
+	return taskID, nil
 }

@@ -1,2 +1,3 @@
 drop table users;
-drop table events;
+drop table inbox;
+drop table outbox

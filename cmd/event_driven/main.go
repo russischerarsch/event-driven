@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"event-driven/internal/kafka"
 	"event-driven/internal/repository"
 	"event-driven/internal/service"
 	"event-driven/internal/transport"
@@ -41,6 +42,10 @@ func main() {
 	service := service.NewService(repo)
 	handlers := transport.NewHandlers(service)
 	h := transport.NewRouter(handlers)
+
+	kcfg := kafka.SetupKafkaConfig()
+	_ = kafka.NewProducer(kcfg)
+	_ = kafka.NewConsumer(kcfg)
 
 	m, err := migrate.New("file://migrations", dsn)
 	if err != nil {
