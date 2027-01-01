@@ -2,6 +2,7 @@ package kafka
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"time"
 
@@ -28,6 +29,7 @@ const (
 	retryTimeout = 1 * time.Second
 	dlqTimeout   = 1 * time.Second
 	backoff      = 7 * time.Second
+	handleSleep  = 1 * time.Second
 )
 
 func (c *Consumer) Run(
@@ -35,36 +37,80 @@ func (c *Consumer) Run(
 	handle func(context.Context, kafka.Message) error,
 	dlqSend func(context.Context, kafka.Message) error) error {
 	for {
+		var msg kafka.Message
+		var err error
+
+		msg, err = c.reader.FetchMessage(ctx)
+		if err != nil {
+			log.Printf("fetch message: %v", err)
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(retryTimeout):
+				continue
+			}
+		}
+
+		handleErr := HandleMessage(ctx, msg, handle)
+
+		if handleErr != nil {
+			err := SendToDLQ(ctx, msg, dlqSend)
+			if err != nil {
+				return fmt.Errorf("send to DLQ: %w", err)
+			}
+		}
+		if err := c.reader.CommitMessages(ctx, msg); err != nil {
+			log.Printf("commit message: %v", err)
+		}
+
+	}
+}
+
+func HandleMessage(ctx context.Context, msg kafka.Message, handle func(context.Context, kafka.Message) error) error {
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		delay := handleSleep
+		if attempt == 0 {
+			delay = 0
+		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(retryTimeout):
-			msg, err := c.reader.FetchMessage(ctx)
-			if err != nil {
-				log.Printf("fetch message: %v", err)
-				continue
+		case <-time.After(delay):
+			err := handle(ctx, msg)
+			if err == nil {
+				return nil
 			}
-			var dlqErr error
-			for attempt := 0; attempt < maxAttempts; attempt++ {
-
-				if attempt == lastRetry {
-					if err := dlqSend(ctx, msg); err != nil {
-						dlqErr = err
-						log.Printf("send to DLQ: %v", err)
-					}
-					break
-				}
-				if err := handle(ctx, msg); err != nil {
-					log.Printf("handle message: %v", err)
-					continue
-				}
+			if attempt == lastRetry {
+				return err
 			}
-			if dlqErr != nil {
-				break
-			}
-			if err := c.reader.CommitMessages(ctx, msg); err != nil {
-				log.Printf("commit message: %v", err)
-			}
+			log.Printf("handle message: %v", err)
 		}
 	}
+	return nil
+}
+
+func SendToDLQ(ctx context.Context, msg kafka.Message, handle func(context.Context, kafka.Message) error) error {
+	var delay time.Duration
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		delay += backoff
+		if attempt == 0 {
+			delay = 0
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+			if err := handle(ctx, msg); err != nil {
+				if attempt == lastRetry {
+					return err
+				}
+				log.Printf("send to DLQ: %v", err)
+				continue
+			}
+			log.Printf("dlq sent successful")
+			return nil
+		}
+	}
+
+	return nil
 }
