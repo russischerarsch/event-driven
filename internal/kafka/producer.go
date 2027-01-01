@@ -11,14 +11,16 @@ type Producer struct {
 }
 
 func NewProducer(cfg KafkaConfig) *Producer {
+	writer := kafka.NewWriter(kafka.WriterConfig{
+		Topic:        cfg.Topic,
+		Async:        false,
+		Balancer:     &kafka.Hash{},
+		Brokers:      cfg.Brokers,
+		RequiredAcks: 1,
+	})
+	writer.AllowAutoTopicCreation = true
 	return &Producer{
-		writer: kafka.NewWriter(kafka.WriterConfig{
-			Topic:        cfg.Topic,
-			Async:        false,
-			Balancer:     &kafka.Hash{},
-			Brokers:      cfg.Brokers,
-			RequiredAcks: 1,
-		}),
+		writer: writer,
 	}
 }
 

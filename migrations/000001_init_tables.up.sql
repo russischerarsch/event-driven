@@ -12,7 +12,7 @@ create table inbox(
 );
 create table outbox(
     task_id serial primary key,
-    email not null unique,
+    email text not null unique,
     status text not null check(status in('ready','processing','sent','failed')),
     created_at timestamptz default now() not null
 )

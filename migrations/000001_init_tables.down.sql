@@ -1,3 +1,3 @@
 drop table users;
 drop table inbox;
-drop table outbox
+drop table outbox;

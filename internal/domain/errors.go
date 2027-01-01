@@ -8,4 +8,5 @@ var (
 	ErrDotLack         = errors.New("missing '.'")
 	ErrNotLatinSymbols = errors.New("only latin symbols allowed")
 	ErrInvalidEmail    = errors.New("invalid email")
+	ErrAlreadyExists   = errors.New("already exists")
 )

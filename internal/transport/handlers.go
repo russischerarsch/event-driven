@@ -34,8 +34,14 @@ func (h *Handlers) CreateTask(w http.ResponseWriter, r *http.Request) {
 			log.Printf(err.Error())
 			return
 		}
+		if errors.Is(err, domain.ErrAlreadyExists) {
+			writeResponse(w, http.StatusConflict, ErrorResponse{Message: "task already exists"})
+			log.Printf("create task: %v", err)
+			return
+		}
 		writeResponse(w, http.StatusInternalServerError, ErrorResponse{Message: "internal error"})
 		log.Printf("create user: %v", err)
+		return
 	}
 	writeResponse(w, http.StatusCreated, CreateTaskResponse{ID: id})
 }
@@ -53,8 +59,14 @@ func (h *Handlers) CreateUser(w http.ResponseWriter, r *http.Request) {
 			log.Printf(err.Error())
 			return
 		}
+		if errors.Is(err, domain.ErrAlreadyExists) {
+			writeResponse(w, http.StatusConflict, ErrorResponse{Message: "user already exists"})
+			log.Printf("create task: %v", err)
+			return
+		}
 		writeResponse(w, http.StatusInternalServerError, ErrorResponse{Message: "internal error"})
 		log.Printf("create user: %v", err)
+		return
 	}
 	writeResponse(w, http.StatusCreated, CreateUserResponse{ID: id})
 }
