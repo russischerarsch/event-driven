@@ -11,6 +11,7 @@ import (
 
 type Service interface {
 	CreateUser(ctx context.Context, email string) (int, error)
+	CreateTask(ctx context.Context, email string) (int, error)
 }
 type Handlers struct {
 	Service Service
@@ -18,6 +19,25 @@ type Handlers struct {
 
 func NewHandlers(service Service) *Handlers {
 	return &Handlers{Service: service}
+}
+
+func (h *Handlers) CreateTask(w http.ResponseWriter, r *http.Request) {
+	req := CreateTaskRequest{}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: "failed to decode data"})
+		log.Printf("decode: %v", err)
+	}
+	id, err := h.Service.CreateTask(r.Context(), req.Email)
+	if err != nil {
+		if errors.Is(err, domain.ErrInvalidEmail) {
+			writeResponse(w, http.StatusBadRequest, ErrorResponse{Message: err.Error()})
+			log.Printf(err.Error())
+			return
+		}
+		writeResponse(w, http.StatusInternalServerError, ErrorResponse{Message: "internal error"})
+		log.Printf("create user: %v", err)
+	}
+	writeResponse(w, http.StatusCreated, CreateTaskResponse{ID: id})
 }
 
 func (h *Handlers) CreateUser(w http.ResponseWriter, r *http.Request) {

@@ -10,6 +10,7 @@ import (
 
 type Repository interface {
 	CreateUser(ctx context.Context, user domain.User) (int, error)
+	CreateTask(ctx context.Context, email string) (int, error)
 }
 
 type Service struct {
@@ -26,6 +27,17 @@ const (
 	failed     = "failed"
 	ready      = "ready"
 )
+
+func (s *Service) CreateTask(ctx context.Context, email string) (int, error) {
+	if err := validateEmail(email); err != nil {
+		return 0, err
+	}
+	id, err := s.repository.CreateTask(ctx, email)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
 
 func (s *Service) CreateUser(ctx context.Context, email string) (int, error) {
 	if err := validateEmail(email); err != nil {
