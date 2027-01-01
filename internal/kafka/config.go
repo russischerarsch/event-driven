@@ -2,7 +2,6 @@ package kafka
 
 import (
 	"os"
-	"strings"
 )
 
 type KafkaConfig struct {
@@ -13,7 +12,7 @@ type KafkaConfig struct {
 
 func SetupKafkaConfig() KafkaConfig {
 	return KafkaConfig{
-		Brokers: strings.Split(os.Getenv("KAFKA_BROKERS"), ","),
+		Brokers: []string{os.Getenv("KAFKA_BROKERS")},
 		Topic:   os.Getenv("KAFKA_TOPIC"),
 		GroupID: os.Getenv("KAFKA_GROUPID"),
 	}

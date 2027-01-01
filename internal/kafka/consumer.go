@@ -120,8 +120,5 @@ func SendToDLQ(ctx context.Context, msg kafka.Message, handle func(context.Conte
 }
 
 func (c *Consumer) Close() error {
-	if err := c.reader.Close(); err != nil {
-		return fmt.Errorf("close consumer: %w", err)
-	}
-	return nil
+	return c.reader.Close()
 }
