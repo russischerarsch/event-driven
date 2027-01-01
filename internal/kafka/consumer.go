@@ -54,6 +54,10 @@ func (c *Consumer) Run(
 		handleErr := HandleMessage(ctx, msg, handle)
 
 		if handleErr != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			log.Printf("handle, partition=%d offset=%d: %v", msg.Partition, msg.Offset, handleErr)
 			err := SendToDLQ(ctx, msg, dlqSend)
 			if err != nil {
 				return fmt.Errorf("send to DLQ: %w", err)
@@ -112,5 +116,12 @@ func SendToDLQ(ctx context.Context, msg kafka.Message, handle func(context.Conte
 		}
 	}
 
+	return nil
+}
+
+func (c *Consumer) Close() error {
+	if err := c.reader.Close(); err != nil {
+		return fmt.Errorf("close consumer: %w", err)
+	}
 	return nil
 }
