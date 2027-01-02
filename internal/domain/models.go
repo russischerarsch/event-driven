@@ -8,3 +8,10 @@ type User struct {
 	UpdatedAt *time.Time
 	Status    string
 }
+
+type Message struct {
+	Email     string
+	UserID    int
+	Status    string
+	CreatedAt time.Time
+}

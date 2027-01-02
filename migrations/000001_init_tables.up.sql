@@ -12,6 +12,7 @@ create table inbox(
 );
 create table outbox(
     task_id serial primary key,
+    user_id int references on users(id) delete on cascade,
     email text not null unique,
     status text not null check(status in('ready','processing','sent','failed')),
     created_at timestamptz default now() not null
