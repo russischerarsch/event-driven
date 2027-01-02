@@ -15,5 +15,6 @@ create table outbox(
     user_id int references users(id) on delete cascade,
     email text not null unique,
     status text not null check(status in('ready','processing','sent','failed')),
+    processing_at timestamptz,
     created_at timestamptz default now() not null
 )

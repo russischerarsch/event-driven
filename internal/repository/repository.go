@@ -23,6 +23,18 @@ const (
 	violationCode = "23505"
 )
 
+func (r *Repository) SetStatusReady(ctx context.Context) error {
+	query := `
+	update outbox
+	set status = 'ready', processing_at = null
+	where status = 'processing' and proccesing_at < now() - interval '5 minutes'
+	`
+	if _, err := r.pool.Exec(ctx, query); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (r *Repository) GetMessage(ctx context.Context) (domain.Message, error) {
 	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
 	defer tx.Rollback(ctx)
@@ -46,7 +58,7 @@ func (r *Repository) GetMessage(ctx context.Context) (domain.Message, error) {
 	}
 	updateQuery := `
 	update outbox
-	set status = 'processing'
+	set status = 'processing', processing_at = now()
 	where task_id = $1
 	`
 	if _, err := tx.Exec(ctx, updateQuery, msg.TaskID); err != nil {
