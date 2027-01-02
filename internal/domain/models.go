@@ -15,4 +15,5 @@ type Message struct {
 	UserID    int
 	Status    string
 	CreatedAt time.Time
+	Attempts  int
 }

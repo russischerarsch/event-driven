@@ -23,6 +23,18 @@ const (
 	violationCode = "23505"
 )
 
+func (r *Repository) IncrementAttempts(ctx context.Context, taskID int) error {
+	query := `
+	update outbox
+	set attempts = attempts + 1
+	where task_id = $1
+	`
+	if _, err := r.pool.Exec(ctx, query, taskID); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (r *Repository) SetStatusReady(ctx context.Context) error {
 	query := `
 	update outbox
@@ -42,14 +54,20 @@ func (r *Repository) GetMessage(ctx context.Context) (domain.Message, error) {
 		return domain.Message{}, err
 	}
 	selectQuery := `
-	select task_id, user_id, email, created_at, status from outbox
+	select task_id, user_id, email, created_at, status, attempts from outbox
 	where status = 'ready'
 	order by asc created_at
 	limit 1
 	for update skip locked
 	`
 	var msg domain.Message
-	err = tx.QueryRow(ctx, selectQuery).Scan(&msg.TaskID, &msg.UserID, &msg.Email, &msg.CreatedAt, &msg.Status)
+	err = tx.QueryRow(ctx, selectQuery).Scan(
+		&msg.TaskID,
+		&msg.UserID,
+		&msg.Email,
+		&msg.CreatedAt,
+		&msg.Status,
+		&msg.Attempts)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domain.Message{}, domain.ErrNoMessagesAvailable

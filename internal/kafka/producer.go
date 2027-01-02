@@ -16,7 +16,7 @@ func NewProducer(cfg KafkaConfig) *Producer {
 		Async:        false,
 		Balancer:     &kafka.Hash{},
 		Brokers:      cfg.Brokers,
-		RequiredAcks: 1,
+		RequiredAcks: int(kafka.RequireOne),
 	})
 	writer.AllowAutoTopicCreation = true
 	return &Producer{
@@ -25,6 +25,7 @@ func NewProducer(cfg KafkaConfig) *Producer {
 }
 
 func (p *Producer) Send(ctx context.Context, key, value []byte) error {
+
 	err := p.writer.WriteMessages(ctx, kafka.Message{Key: key, Value: value})
 	if err != nil {
 		return err

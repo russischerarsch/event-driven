@@ -16,5 +16,6 @@ create table outbox(
     email text not null unique,
     status text not null check(status in('ready','processing','sent','failed')),
     processing_at timestamptz,
-    created_at timestamptz default now() not null
+    created_at timestamptz default now() not null,
+    attempts int not null default 0
 )
