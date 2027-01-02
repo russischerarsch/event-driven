@@ -5,6 +5,7 @@ import (
 	"errors"
 	"event-driven/internal/domain"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -21,6 +22,51 @@ const (
 	ready         = "ready"
 	violationCode = "23505"
 )
+
+func (r *Repository) GetMessage(ctx context.Context) (domain.Message, error) {
+	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{})
+	defer tx.Rollback(ctx)
+	if err != nil {
+		return domain.Message{}, err
+	}
+	selectQuery := `
+	select task_id, user_id, email, created_at, status from outbox
+	where status = 'ready'
+	order by asc created_at
+	limit 1
+	for update skip locked
+	`
+	var msg domain.Message
+	err = tx.QueryRow(ctx, selectQuery).Scan(&msg.TaskID, &msg.UserID, &msg.Email, &msg.CreatedAt, &msg.Status)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Message{}, domain.ErrNoMessagesAvailable
+		}
+		return domain.Message{}, err
+	}
+	updateQuery := `
+	update outbox
+	set status = 'processing'
+	where task_id = $1
+	`
+	if _, err := tx.Exec(ctx, updateQuery, msg.TaskID); err != nil {
+		return domain.Message{}, err
+	}
+	tx.Commit(ctx)
+	return msg, nil
+}
+
+func (r *Repository) SetMessageStatus(ctx context.Context, taskID int, status string) error {
+	query := `
+	update outbox
+	set status = $1
+	where task_id = $2
+	`
+	if _, err := r.pool.Exec(ctx, query, status, taskID); err != nil {
+		return err
+	}
+	return nil
+}
 
 func (r *Repository) CreateUser(ctx context.Context, user domain.User) (int, error) {
 	query := `

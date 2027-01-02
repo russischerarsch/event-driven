@@ -10,6 +10,7 @@ type User struct {
 }
 
 type Message struct {
+	TaskID    int
 	Email     string
 	UserID    int
 	Status    string
